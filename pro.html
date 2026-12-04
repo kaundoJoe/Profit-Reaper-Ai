@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Profit Reaper Pro</title>
+<style>
+:root{--bg:#070b12;--card:#0e1520;--line:#1f2b3d;--tx:#e8eef7;--mu:#8b9bb2;--g:#a3ff5c;--r:#ff5b6b;--y:#ffc857;--b:#5aa9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;background:#070b12ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 12px;z-index:5}
+header b{color:var(--g)}header a{float:right;color:var(--mu);font-size:13px}
+nav{display:flex;gap:6px;margin-top:8px;overflow-x:auto}nav button{flex:none;background:var(--card);color:var(--mu);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600}
+nav button.on{background:var(--g);color:#0a1200;border-color:var(--g)}
+main{padding:12px;max-width:900px;margin:auto}.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+select,input,button.act{background:#0a111a;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;width:100%}
+button.act{background:var(--g);color:#0a1200;font-weight:700;border:0;cursor:pointer}button.act.sec{background:#18243a;color:var(--tx)}
+label{display:block;color:var(--mu);font-size:12px;margin:8px 0 3px;text-transform:uppercase;letter-spacing:.05em}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#18243a;color:var(--mu);margin-right:4px}
+.buy{color:var(--g)}.sell{color:var(--r)}.mu{color:var(--mu)}.sm{font-size:13px}
+.won{background:#12361f;color:var(--g)}.lost{background:#3a1820;color:var(--r)}.open{background:#2a2a12;color:var(--y)}
+.sig ul{margin:6px 0 0 18px;padding:0;color:#c5d0e0;font-size:13px}.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.kv div{background:#0a111a;border-radius:8px;padding:6px;text-align:center;font-size:12px;color:var(--mu)}.kv b{display:block;color:var(--tx);font-size:14px}
+canvas{width:100%;height:380px;background:#0a111a;border-radius:12px;display:block}
+.imp-High{border-left:4px solid var(--r)}.imp-Medium{border-left:4px solid var(--y)}.imp-Low{border-left:4px solid #3d5a80}.imp-Holiday{border-left:4px solid #555}
+.day{margin:14px 2px 6px;color:var(--g);font-weight:700}code{background:#0a111a;padding:3px 6px;border-radius:6px;word-break:break-all;display:block;margin:4px 0}
+.warn{border-color:#5a4a12;background:#1c1806;color:#e8d9a0;font-size:13px}
+</style></head><body>
+<header><a href="/app">← Back to app</a><b>PROFIT REAPER</b> PRO<nav id="nav"></nav></header>
+<main>
+<section class="tab on" id="t-sig"><div class="card"><div class="row"><div id="stats" class="sm mu">Loading…</div><button class="act sec" id="bn" onclick="enableAlerts()">🔔 Turn on alerts</button></div>
+<p class="sm mu" style="margin:8px 0 0">Alerts work while this page is open. For alerts when your phone is locked, the owner can connect Telegram (see notes).</p></div><div id="sigs"></div></section>
+
+<section class="tab" id="t-an"><div class="card"><div class="row"><div><label>Symbol</label><select id="sym"></select></div><div><label>Timeframe</label><select id="tf"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option></select></div></div><button class="act" style="margin-top:10px" onclick="loadAn()">Analyse now</button></div>
+<div id="anInfo"></div><div class="card"><canvas id="cv"></canvas><div class="sm mu" style="margin-top:6px">Green zone = demand / bullish. Red zone = supply / bearish. Blue dashed = fair value gap. HH/HL/LH/LL mark swing points. BOS/CHoCH lines show structure breaks.</div></div><div id="anList"></div></section>
+
+<section class="tab" id="t-cal"><div class="card"><label>Show</label><select id="calF" onchange="drawCal()"><option value="major">Major news only (high impact)</option><option value="all">Major + minor (all)</option></select></div><div id="cal"></div></section>
+
+<section class="tab" id="t-mt5"><div class="card warn">Auto-trading uses real money if your MT5 is a real account. Test on a demo account first. Signals are not guaranteed to win.</div><div id="mt5"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tabs=[['sig','Signals'],['an','Live analyst'],['cal','Calendar'],['mt5','MT5']];
+$('nav').innerHTML=tabs.map(t=>`<button id="b-${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
+function show(k){tabs.forEach(t=>{$('t-'+t[0]).classList.toggle('on',t[0]===k);$('b-'+t[0]).classList.toggle('on',t[0]===k)});location.hash=k;if(k==='cal')loadCal();if(k==='mt5')loadMt5();if(k==='an'&&!an)loadAn()}
+const J=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Request failed');return j};
+const post=(u,b)=>J(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+/* ---- alerts ---- */
+let seen=null,alertsOn=localStorage.getItem('prAlerts')==='1';
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(a.currentTime+.35)}catch(e){}}
+async function enableAlerts(){try{if('Notification' in window&&Notification.permission!=='granted')await Notification.requestPermission()}catch(e){}alertsOn=true;localStorage.setItem('prAlerts','1');beep();$('bn').textContent='🔔 Alerts on';if(navigator.vibrate)navigator.vibrate(200)}
+function fire(g){if(!alertsOn)return;beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);try{if('Notification' in window&&Notification.permission==='granted')new Notification(`${g.side} ${g.sym}`,{body:`${g.setup} | Entry ${g.entry} SL ${g.sl} TP ${g.tp}`})}catch(e){}}
+if(alertsOn)$('bn').textContent='🔔 Alerts on';
+/* ---- signals ---- */
+async function loadSigs(){try{const j=await J('/api/signals'),d=j.won+j.lost;
+ $('stats').innerHTML=`Signals today: <b>${j.today}</b> (no daily limit)<br>Closed: <b>${d}</b> · Won <b class="buy">${j.won}</b> · Lost <b class="sell">${j.lost}</b>${d?` · Win rate <b>${Math.round(j.won/d*100)}%</b>`:''}`;
+ if(seen!==null&&j.signals[0]&&j.signals[0].id!==seen){for(const g of j.signals){if(g.id===seen)break;fire(g)}}seen=j.signals[0]?j.signals[0].id:seen||'';
+ $('sigs').innerHTML=j.signals.map(g=>`<div class="card sig"><b class="${g.side==='BUY'?'buy':'sell'}">${g.side} ${esc(g.sym)}</b> <span class="tag">${esc(g.tf)}</span><span class="tag ${esc(g.status)}">${esc(g.status)}</span><span class="tag">${esc(g.setup||'Signal')}</span>${g.score!=null?`<span class="tag">Score ${g.score}/10</span>`:''}<div class="sm mu">${new Date(g.t).toLocaleString()}</div>
+ <div class="kv"><div>Entry<b>${g.entry}</b></div><div>Stop-loss<b class="sell">${g.sl}</b></div><div>TP1 (1R)<b>${g.tp1||'-'}</b></div><div>Take-profit<b class="buy">${g.tp}</b></div></div>${g.rr?`<div class="sm mu">Risk:reward 1:${g.rr}</div>`:''}<ul>${(g.why||[]).map(w=>'<li>'+esc(w)+'</li>').join('')}</ul></div>`).join('')||'<div class="card mu">No signals yet. The scanner only fires when a full setup (structure break + zone + rejection) forms.</div>'}catch(e){$('stats').textContent=e.message}}
+/* ---- analyst ---- */
+let an=null,SY=[];
+async function loadSyms(){try{const j=await J('/api/symbols');SY=j.symbols;const g={};SY.forEach(s=>(g[s.market]=g[s.market]||[]).push(s.name));const L={synthetic_index:'Synthetic indices',forex:'Forex',commodities:'Metals / commodities',cryptocurrency:'Crypto'};
+ $('sym').innerHTML=Object.keys(g).map(k=>`<optgroup label="${esc(L[k]||k)}">${g[k].map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup>`).join('');$('tf').value=j.tf||'15m'}catch(e){}}
+async function loadAn(){$('anInfo').innerHTML='<div class="card mu">Loading…</div>';try{an=await J(`/api/analyze?sym=${encodeURIComponent($('sym').value)}&tf=${$('tf').value}`);drawAn()}catch(e){$('anInfo').innerHTML=`<div class="card sell">${esc(e.message)}</div>`}}
+function drawAn(){const a=an,s=a.setup;
+ $('anInfo').innerHTML=`<div class="card"><b>${esc(a.sym)}</b> ${esc(a.tf)} · Price <b>${a.price}</b> · ATR ${a.atr} · RSI ${a.rsi}<div class="sm" style="margin-top:6px">Trend: <b>${esc(a.trend)}</b><br>Higher timeframe: <b>${esc(a.htf)}</b>${a.pd?`<br>Range position: <b>${a.pd.zone}</b> (${a.pd.pct}% of range, equilibrium ${a.pd.eq})`:''}<br>EMA50 ${a.ema50} · EMA200 ${a.ema200}</div></div>
+ <div class="card sig">${s?`<b class="${s.side==='BUY'?'buy':'sell'}">${s.side} setup: ${esc(s.setup)}</b> <span class="tag">Score ${s.score}/10</span><div class="kv"><div>Entry<b>${s.entry}</b></div><div>Stop-loss<b class="sell">${s.sl}</b></div><div>TP1<b>${s.tp1}</b></div><div>TP<b class="buy">${s.tp}</b></div></div><ul>${s.why.map(w=>'<li>'+esc(w)+'</li>').join('')}</ul>`:'<b>No entry right now.</b><div class="sm mu">The analyst needs a structure break, price reacting from a zone and a rejection candle. Wait for it.</div>'}</div>`;
+ const bits=[];a.events.slice().reverse().forEach(e=>bits.push(`<li><b>${e.kind}</b> ${e.dir>0?'bullish':'bearish'} at ${e.level}</li>`));
+ const z=a.zones.slice().reverse().map(z=>`<li class="${z.dir>0?'buy':'sell'}">${esc(z.tag)}: ${z.bottom} to ${z.top}</li>`).join(''),sw=a.sweeps.map(x=>`<li>${esc(x.tag)} at ${x.level}</li>`).join('');
+ const sl=a.swings.slice(-8).reverse().map(x=>`<li>${x.label} at ${x.p}</li>`).join('');
+ $('anList').innerHTML=`<div class="card sm"><b>Structure breaks</b><ul>${bits.join('')||'<li class="mu">none</li>'}</ul><b>Swing points</b><ul>${sl||'<li class="mu">none</li>'}</ul><b>Zones (unmitigated)</b><ul>${z||'<li class="mu">none</li>'}</ul><b>Liquidity sweeps</b><ul>${sw||'<li class="mu">none recently</li>'}</ul></div>`;
+ chart()}
+function chart(){const c=$('cv'),dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+ const cs=an.candles,n=cs.length,pad=48;let hi=-1e18,lo=1e18;cs.forEach(k=>{hi=Math.max(hi,k.h);lo=Math.min(lo,k.l)});const s=an.setup;if(s){hi=Math.max(hi,s.tp,s.sl);lo=Math.min(lo,s.tp,s.sl)}const m=(hi-lo)*.05;hi+=m;lo-=m;
+ const X=i=>6+(i+.5)*(W-pad-6)/n,Y=p=>H-8-(p-lo)/(hi-lo)*(H-16),bw=Math.max(1.5,(W-pad)/n*.65);
+ x.font='10px system-ui';x.fillStyle='#8b9bb2';for(let i=0;i<5;i++){const p=lo+(hi-lo)*i/4;x.fillText(p.toFixed(p>=100?2:4),W-pad+4,Y(p)+3);x.strokeStyle='#142033';x.beginPath();x.moveTo(0,Y(p));x.lineTo(W-pad,Y(p));x.stroke()}
+ an.zones.forEach(z=>{const fvg=z.kind==='FVG';x.fillStyle=z.dir>0?(fvg?'rgba(90,169,255,.18)':'rgba(163,255,92,.18)'):(fvg?'rgba(90,169,255,.18)':'rgba(255,91,107,.18)');x.fillRect(X(z.i),Y(z.top),W-pad-X(z.i),Math.max(2,Y(z.bottom)-Y(z.top)));if(fvg){x.strokeStyle='#5aa9ff';x.setLineDash([4,3]);x.strokeRect(X(z.i),Y(z.top),W-pad-X(z.i),Math.max(2,Y(z.bottom)-Y(z.top)));x.setLineDash([])}x.fillStyle='#c5d0e0';x.fillText(z.kind==='SD'?(z.dir>0?'DEMAND':'SUPPLY'):z.kind,X(z.i)+2,Y(z.top)-2)});
+ cs.forEach((k,i)=>{const up=k.c>=k.o;x.strokeStyle=x.fillStyle=up?'#a3ff5c':'#ff5b6b';x.beginPath();x.moveTo(X(i),Y(k.h));x.lineTo(X(i),Y(k.l));x.stroke();const t=Y(Math.max(k.o,k.c)),h=Math.max(1,Math.abs(Y(k.o)-Y(k.c)));x.fillRect(X(i)-bw/2,t,bw,h)});
+ an.events.forEach(e=>{x.strokeStyle=e.kind==='CHoCH'?'#ffc857':'#5aa9ff';x.setLineDash([5,3]);x.beginPath();x.moveTo(X(e.from),Y(e.level));x.lineTo(X(e.i),Y(e.level));x.stroke();x.setLineDash([]);x.fillStyle=x.strokeStyle;x.fillText(e.kind,X((e.from+e.i)/2)-10,Y(e.level)+(e.dir>0?-3:11))});
+ x.font='bold 10px system-ui';an.swings.forEach(w=>{x.fillStyle=w.type==='H'?'#ff9aa5':'#9dff9d';x.fillText(w.label,X(w.i)-7,Y(w.p)+(w.type==='H'?-5:13))});
+ an.sweeps.forEach(w=>{x.fillStyle='#ffc857';x.fillText('SWEEP',X(w.i)-14,Y(w.level)+(w.dir>0?14:-6))});
+ if(s){[['Entry',s.entry,'#e8eef7'],['SL',s.sl,'#ff5b6b'],['TP',s.tp,'#a3ff5c']].forEach(l=>{x.strokeStyle=l[2];x.setLineDash([2,2]);x.beginPath();x.moveTo(0,Y(l[1]));x.lineTo(W-pad,Y(l[1]));x.stroke();x.setLineDash([]);x.fillStyle=l[2];x.fillText(l[0],4,Y(l[1])-3)})}}
+addEventListener('resize',()=>an&&chart());
+/* ---- calendar ---- */
+let CAL=null;
+async function loadCal(){if(CAL)return drawCal();$('cal').innerHTML='<div class="card mu">Loading…</div>';try{CAL=(await J('/api/calendar')).items;drawCal()}catch(e){$('cal').innerHTML=`<div class="card sell">${esc(e.message)}</div>`}}
+function drawCal(){if(!CAL)return;if(!CAL.length){$('cal').innerHTML='<div class="card">The news feed is not reachable right now. Showing the live TradingView calendar instead.</div><div id="tvw"></div>';const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-events.js';s.async=true;s.text=JSON.stringify({colorTheme:'dark',isTransparent:true,width:'100%',height:520,importanceFilter:'-1,0,1',currencyFilter:'USD,EUR,GBP,JPY,AUD,CAD,CHF,NZD'});$('tvw').appendChild(s);return}
+ const major=$('calF').value==='major',now=Date.now();let day='',h='';
+ CAL.filter(e=>!major||e.impact==='High').forEach(e=>{const d=new Date(e.date),ds=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});if(ds!==day){day=ds;h+=`<div class="day">${esc(ds)}</div>`}
+  const diff=d-now,soon=diff>0&&diff<36e5*2,past=diff<-36e5;h+=`<div class="card imp-${esc(e.impact)}" style="${past?'opacity:.5':''}"><div class="row" style="align-items:center"><div style="flex:0 0 64px"><b>${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><div class="sm mu">${esc(e.country)}</div></div><div><b>${esc(e.title)}</b> <span class="tag">${esc(e.impact)}</span>${soon?'<span class="tag open">soon</span>':''}<div class="sm mu">Forecast ${esc(e.forecast||'-')} · Previous ${esc(e.previous||'-')}</div></div></div></div>`});
+ $('cal').innerHTML=h+'<p class="sm mu">Times are in your device time zone. Avoid opening trades a few minutes before and after high-impact news; spreads widen and price spikes.</p>'}
+/* ---- MT5 ---- */
+async function loadMt5(){try{const s=await J('/api/ea/status');$('mt5').innerHTML=`<div class="card"><b>Status:</b> ${s.connected?'<span class="buy">● MT5 connected</span>':'<span class="sell">● Not connected</span>'}${s.hb?`<div class="sm mu">Account ${esc(s.hb.acc)} · Balance ${s.hb.bal} · Equity ${s.hb.eq}</div>`:''}</div>
+ <div class="card"><b>1. Your bridge token</b>${s.token?`<code id="tk">${esc(s.token)}</code><div class="row"><button class="act sec" onclick="navigator.clipboard.writeText('${esc(s.token)}')">Copy token</button><button class="act sec" onclick="gen(1)">Renew token</button></div>`:'<button class="act" style="margin-top:8px" onclick="gen()">Create my token</button>'}
+ <label>Server URL (paste into the EA)</label><code>${esc(s.server)}</code>
+ <div class="sm mu" style="margin-top:8px"><b>2.</b> In MT5: Tools → Options → Expert Advisors → tick “Allow WebRequest for listed URL” and add the server URL above.<br><b>3.</b> Put <b>ProfitReaperBridge.mq5</b> in MQL5/Experts, compile it, drag it on any chart, paste the URL and token into its inputs, and allow algo trading.</div></div>
+ <div class="card"><b>Auto-trade signals</b><label>Auto trade</label><select id="au"><option value="0" ${s.auto?'':'selected'}>Off</option><option value="1" ${s.auto?'selected':''}>On (sends every signal to MT5)</option></select><div class="row"><div><label>Lot size</label><input id="lt" type="number" step="0.01" min="0.01" value="${s.lots}"></div><div><label>Min score (1-10)</label><input id="ms" type="number" min="1" max="10" value="${s.minScore}"></div></div><button class="act" style="margin-top:10px" onclick="saveAuto()">Save</button></div>
+ <div class="card"><b>Send a manual order</b><div class="row"><div><label>MT5 symbol</label><input id="mo" value="${esc(an?an.sym:'')}"></div><div><label>Side</label><select id="ms2"><option>BUY</option><option>SELL</option></select></div></div><div class="row"><div><label>Lots</label><input id="ml" type="number" step="0.01" value="0.01"></div><div><label>SL price</label><input id="msl" type="number" step="any"></div><div><label>TP price</label><input id="mtp" type="number" step="any"></div></div><button class="act" style="margin-top:10px" onclick="sendMan()">Send to MT5</button></div>
+ <div class="card"><b>Recent orders</b>${s.orders.map(o=>`<div class="sm" style="margin-top:6px"><b class="${o.side==='BUY'?'buy':'sell'}">${o.side}</b> ${esc(o.sym)} ${o.lots} lots <span class="tag ${o.status==='filled'?'won':o.status==='failed'?'lost':'open'}">${esc(o.status)}</span><span class="mu"> ${esc(o.msg||'')}</span></div>`).join('')||'<div class="sm mu">None yet.</div>'}</div>`}catch(e){$('mt5').innerHTML=`<div class="card sell">${esc(e.message)}</div>`}}
+const gen=async r=>{await post('/api/ea/token',{renew:!!r});loadMt5()};
+async function saveAuto(){try{await post('/api/ea/settings',{auto:$('au').value==='1',lots:$('lt').value,minScore:$('ms').value});alert('Saved')}catch(e){alert(e.message)}}
+async function sendMan(){try{await post('/api/ea/order',{sym:$('mo').value,side:$('ms2').value,lots:$('ml').value,sl:$('msl').value,tp:$('mtp').value});alert('Order queued. MT5 picks it up within seconds.');loadMt5()}catch(e){alert(e.message)}}
+loadSyms();loadSigs();setInterval(loadSigs,20000);setInterval(()=>{if($('t-an').classList.contains('on')&&an)loadAn()},45000);
+show((location.hash||'#sig').slice(1).replace(/[^a-z0-9]/g,'')||'sig');
+</script></body></html>
