@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROFIT REAPER AI - Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+<header><div class="logo">PR</div><h1>ADMIN</h1><p class="sub">Create license and activation keys. Keys are emailed automatically.</p></header>
+<div class="card"><h2>Create keys</h2>
+<input id="ap" type="password" placeholder="Admin password">
+<input id="em" type="email" placeholder="Customer email">
+<select id="mode"><option value="full">Full access $10 (License + Activation)</option><option value="license">Free License key only</option><option value="activation">Activation only $4</option></select>
+<button class="btn" onclick="mk()">CREATE &amp; EMAIL KEYS</button><button class="btn o" onclick="ls()">REFRESH LIST</button>
+<div class="msg" id="msg"></div></div>
+<div class="card"><h2>All keys</h2><div style="overflow-x:auto"><table><thead><tr><th>Key</th><th>Type</th><th>Email</th><th>Used</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</div>
+<script src="bg.js"></script>
+<script>
+const H=()=>({'Content-Type':'application/json','x-admin':ap.value});
+async function mk(){msg.textContent='Working...';const r=await fetch('/api/admin/keys',{method:'POST',headers:H(),body:JSON.stringify({email:em.value,mode:mode.value})});const j=await r.json();
+if(j.error){msg.textContent=j.error;return}
+msg.innerHTML=(j.emailed?'Email sent. ':'Email NOT sent (SMTP not set) - send these manually. ')+'<br>'+j.keys.map(k=>k.label+': <code>'+k.code+'</code>').join('<br>');ls()}
+async function ls(){const r=await fetch('/api/admin/keys',{headers:H()});const j=await r.json();if(j.error)return;
+tb.innerHTML=j.keys.map(k=>'<tr><td><code>'+k.code+'</code></td><td>'+k.type+'</td><td>'+k.email+'</td><td>'+(k.used?'YES':'no')+'</td></tr>').join('')}
+</script></body></html>
