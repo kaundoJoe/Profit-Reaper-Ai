@@ -2,7 +2,13 @@ const express = require('express'), crypto = require('crypto'), path = require('
 let nodemailer = null; try { nodemailer = require('nodemailer'); } catch (e) {}
 const app = express();
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+const PUB = ['index.html','app.html','admin.html','style.css','bg.js','ProfitReaperBridge.mq5'];
+const sendPub = f => (q, r) => r.sendFile(path.join(__dirname, f));
+app.get('/', sendPub('index.html'));
+app.get('/app', sendPub('app.html'));
+app.get('/admin', sendPub('admin.html'));
+app.get('/:f', (q, r, next) => PUB.includes(q.params.f) ? r.sendFile(path.join(__dirname, q.params.f)) : next());
+
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'change-me';
 
