@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no">
+<title>PROFIT REAPER AI</title><link rel="stylesheet" href="style.css">
+<style>a{color:inherit}a.btn{display:block;text-align:center;text-decoration:none}input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #000 inset;-webkit-text-fill-color:#00ff66;caret-color:#00ff66}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;cursor:pointer;background:#000;color:var(--g);border:2px solid var(--g);border-radius:8px;padding:12px;font-weight:800;letter-spacing:1px;font-size:14px}
+.tabs button.on{background:var(--g);color:#000;box-shadow:0 0 12px var(--g)}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style></head><body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+<header><div class="logo">PR</div><h1>PROFIT REAPER AI</h1><p class="sub">Live market analysis, daily signals and a fast scalping robot.</p></header>
+
+<div class="card" id="welcome" style="display:none"><h2 style="text-align:center;font-size:22px;color:#fff">Welcome, <span style="color:var(--g)" id="wname"></span></h2>
+<p class="muted" style="text-align:center">You are logged in. You stay signed in on this device.</p>
+<a class="btn" href="/app.html">OPEN THE APP</a><a class="btn o" id="ownerBtn" href="/admin.html" style="display:none">OWNER PANEL</a>
+<button class="btn o" style="width:100%" id="logout">LOG OUT</button></div>
+
+<div id="access">
+<div class="card"><h2>Get access</h2>
+<div class="row"><b>Full access $10</b><br><small>License key + Activation key</small></div>
+<div class="row"><b>Activation only $4</b><br><small>If you were given a free license key.</small></div>
+<p class="muted">Pay by EcoCash to <b style="color:#fff">0786351730</b>. Send your payment proof with the email you will register with to the owner. Your keys are then emailed to you.</p></div>
+
+<div class="card">
+<div class="tabs"><button id="tab-login" class="on">LOG IN</button><button id="tab-reg">REGISTER</button></div>
+<div id="p-login">
+<input id="l-email" type="email" placeholder="Email" autocomplete="email">
+<input id="l-pw" type="password" placeholder="Password" autocomplete="current-password">
+<button class="btn" style="width:100%" id="l-go">LOG IN</button></div>
+<div id="p-reg" style="display:none">
+<div class="two"><input id="r-name" placeholder="Name" autocomplete="given-name"><input id="r-surname" placeholder="Surname" autocomplete="family-name"></div>
+<input id="r-email" type="email" placeholder="Email (the one you paid with)" autocomplete="email">
+<input id="r-phone" type="tel" placeholder="Phone number" autocomplete="tel">
+<input id="r-country" placeholder="Country" autocomplete="country-name">
+<input id="r-pw" type="password" placeholder="Password (8+ characters)" autocomplete="new-password">
+<input id="r-lic" placeholder="License Key">
+<input id="r-act" placeholder="Activation Key">
+<button class="btn" style="width:100%" id="r-go">REGISTER</button></div>
+<div class="msg" id="msg"></div></div>
+</div>
+<p class="disc">Trading carries a high risk of loss. Signals and bot are educational tools, not financial advice. No profit guaranteed.</p>
+</div>
+<script src="bg.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function tab(n){$('p-login').style.display=n==='login'?'block':'none';$('p-reg').style.display=n==='reg'?'block':'none';
+$('tab-login').classList.toggle('on',n==='login');$('tab-reg').classList.toggle('on',n==='reg');$('msg').textContent=''}
+$('tab-login').onclick=()=>tab('login');$('tab-reg').onclick=()=>tab('reg');
+if(/register/.test(location.hash+location.pathname))tab('reg');
+async function post(url,b){$('msg').textContent='Please wait...';
+try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();
+if(j.token){localStorage.setItem('pr_token',j.token);location.href='/'}else $('msg').textContent=j.error||'Error'}catch(e){$('msg').textContent='Network error'}}
+$('l-go').onclick=()=>post('/api/login',{email:$('l-email').value,password:$('l-pw').value});
+$('l-pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('l-go').click()});
+$('r-go').onclick=()=>post('/api/register',{name:$('r-name').value,surname:$('r-surname').value,email:$('r-email').value,phone:$('r-phone').value,country:$('r-country').value,password:$('r-pw').value,license:$('r-lic').value,activation:$('r-act').value});
+$('logout').onclick=()=>{localStorage.removeItem('pr_token');location.href='/'};
+(async()=>{const t=localStorage.getItem('pr_token');if(!t)return;
+try{const r=await fetch('/api/me',{headers:{'x-auth':t}});if(!r.ok){localStorage.removeItem('pr_token');return}const j=await r.json();
+$('access').style.display='none';$('welcome').style.display='block';$('wname').textContent=j.name||'Trader';if(j.owner)$('ownerBtn').style.display='block'}catch(e){}})();
+</script></body></html>
