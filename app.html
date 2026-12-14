@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROFIT REAPER AI</title><link rel="stylesheet" href="style.css"><style>.ch{width:100%;height:340px;border:1px solid var(--g2);border-radius:10px;margin-top:10px;background:#000;display:block}
+.robo{background:linear-gradient(rgba(0,0,0,.68),rgba(0,0,0,.9)),url(robot.jpg) center top/cover}
+.term{font-family:monospace;font-size:12px;border:1px solid var(--g2);border-radius:10px;padding:10px;background:rgba(0,0,0,.85);color:var(--g);max-height:230px;overflow-y:auto;margin-bottom:10px;line-height:1.6}
+.chip{cursor:pointer;display:inline-block;border:1px solid var(--g2);border-radius:20px;padding:6px 12px;margin:3px;font-size:12px;background:#000;color:var(--g)}.chip.on{background:var(--g);color:#000;font-weight:700}.mini .big{font-size:18px}.hero{border-radius:14px;overflow:hidden;text-align:center;padding:12px 10px;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.88)),url(robot.jpg) center 15%/cover;min-height:300px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--g2)}
+.hname{font-size:26px;font-weight:800;color:#fff;letter-spacing:2px}.avatar{width:54px;height:54px;border-radius:50%;border:2px solid var(--g);object-fit:cover;box-shadow:0 0 12px var(--g)}
+.hsub{font-size:12px;color:#fff}.hbot{font-size:23px;font-weight:900;color:#fff;letter-spacing:1px;text-shadow:0 0 10px #000}
+.pill{display:flex;justify-content:space-around;background:var(--g);border-radius:40px;padding:12px 8px;margin:12px 0;box-shadow:0 0 16px var(--g2)}
+.pb{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:#000;font-weight:800;font-size:12px;letter-spacing:1px}
+.pb i{font-style:normal;width:46px;height:46px;border-radius:50%;background:#000;color:var(--g);display:flex;align-items:center;justify-content:center;font-size:18px}
+.rcard{display:flex;align-items:center;gap:12px;border:1px solid var(--g);border-radius:14px;padding:10px 12px;margin:8px 0;background:rgba(0,255,102,.08);cursor:pointer}
+.rcard img,.rcard .plus{width:44px;height:44px;border-radius:50%;border:1px solid var(--g);object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.rcard b{color:#fff;display:block}.rcard small{color:var(--g2)}
+.bnav{display:flex;justify-content:space-around;border-top:1px solid var(--g2);margin-top:14px;padding-top:10px}
+.bnav button{background:none;border:0;color:var(--g2);font-weight:800;letter-spacing:1px;font-size:12px;cursor:pointer;padding:6px 10px}.bnav button.on{color:var(--g);text-shadow:0 0 8px var(--g)}
+.bv{display:none}.bv.on{display:block}
+details.card summary{cursor:pointer;color:var(--g);font-weight:700}</style></head><body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+<header><div class="top"><div style="text-align:left"><span class="logo" style="width:44px;height:44px;font-size:18px">PR</span></div>
+<div><b style="color:#fff;letter-spacing:2px">PROFIT REAPER AI</b></div>
+<div><span class="bell" onclick="show('notes')" style="cursor:pointer">ALERTS<span class="cnt" id="bell">0</span></span> <button class="btn o sm" onclick="logout()">LOGOUT</button></div></div></header>
+<nav id="nav"></nav>
+
+<section class="tab" id="t-dash"><div class="card"><h2>Dashboard</h2><div class="grid">
+<div class="row"><small>MT5 Status</small><div class="big" id="d-st">-</div></div>
+<div class="row"><small>Balance</small><div class="big" id="d-bal">-</div></div>
+<div class="row"><small>Equity</small><div class="big" id="d-eq">-</div></div></div>
+<div class="row"><small>News warning</small><div id="d-news" style="color:#fff">Loading...</div></div></div></section>
+
+<section class="tab" id="t-mkt"><div class="card"><h2>AI Market Overview</h2>
+<div class="grid mini"><div class="row"><small>Strongest</small><div class="big" id="m-best">-</div></div><div class="row"><small>Active pairs</small><div class="big" id="m-act">-</div></div></div>
+<div class="btns"><button class="btn" onclick="loadMkt()">REFRESH</button></div><div id="m-list"></div></div>
+<div class="card"><h2>AI Chart Scanner</h2><p class="muted" style="font-size:12px">Upload any chart screenshot and get a smart-money analysis. Educational only.</p>
+<input type="file" id="sc-file" accept="image/png,image/jpeg,image/webp"><input id="sc-sym" placeholder="Symbol (optional) e.g. XAUUSD">
+<div class="btns"><button class="btn" onclick="scanChart()">SCAN CHART</button></div><div id="sc-out"></div></div></section>
+<section class="tab" id="t-sig"><div class="card"><h2>Signals</h2>
+<select class="symsel" id="s-sym" onchange="liveChart('s')"></select><select id="s-tf" onchange="liveChart('s')"><option value="1m">1-minute candles</option><option value="5m">5-minute candles</option><option value="15m">15-minute candles</option></select>
+<div class="btns"><button class="btn" onclick="gen()">GENERATE</button></div>
+<canvas id="s-ch" class="ch"></canvas><p class="muted" id="s-leg"></p>
+<div id="s-out"></div></div></section>
+
+<section class="tab" id="t-ana"><div class="card"><h2>Live Analyst</h2>
+<select class="symsel" id="a-sym" onchange="liveChart('a')"></select><select id="a-tf" onchange="liveChart('a')"><option value="1m">1-minute candles</option><option value="5m">5-minute candles</option><option value="15m">15-minute candles</option></select>
+<div class="btns"><button class="btn" onclick="scan()">SCAN NOW</button></div>
+<canvas id="a-ch" class="ch"></canvas><p class="muted" id="a-leg"></p>
+<div id="a-out"></div></div></section>
+
+<section class="tab" id="t-mt5"><div class="card robo"><h2>Connection 1</h2><p class="muted">CONNECT YOUR MT5 ACCOUNT DETAILS. Works with Exness, XM, FTMO and any MT5 broker.</p>
+<label>Select broker</label><select id="c-broker"></select>
+<label>Select server (pick or type exactly as in MT5)</label><input id="c-server" list="c-servers" placeholder="e.g. Exness-MT5Real2"><datalist id="c-servers"></datalist>
+<label>Account type</label><select id="c-type"><option>Demo</option><option>Real</option></select>
+<label>Login</label><input id="c-login" inputmode="numeric" placeholder="MT5 login number" autocomplete="off">
+<label>Password</label><input id="c-pass" type="password" placeholder="MT5 trading password" autocomplete="off">
+<div class="btns"><button class="btn" onclick="connectBroker()">CONNECT ACCOUNT</button><button class="btn o" onclick="disconnectBroker()">DISCONNECT</button></div>
+<div class="msg" id="c-bst"></div>
+<p class="muted" style="font-size:12px">Use your trading password, not the investor password. It is passed straight to the cloud connector that logs in for you and is not stored on this site.</p></div>
+<div class="card"><h2>Account status</h2><div id="c-rows"></div>
+<span class="sw" id="c-auto" onclick="toggleAuto()"><i></i><b style="color:#fff">Auto-Trading <span id="c-autot">ON</span></b></span></div>
+<details class="card"><summary>Advanced: connect with the MT5 EA instead</summary>
+<p class="muted">The MT5 phone app cannot run EAs. This option needs MT5 on a Windows PC or Windows VPS. On a phone, use the connection form above.</p>
+<label>EA Token</label><div class="row"><code id="c-tok">-</code></div><p class="muted" id="c-tok-note" style="font-size:12px"></p>
+<div class="btns"><button class="btn o" onclick="copyTok()">COPY</button><button class="btn o" onclick="regen()">REGENERATE</button></div>
+<a href="/ProfitReaperBridge.mq5" download><button class="btn" style="width:100%">DOWNLOAD ProfitReaperBridge.mq5</button></a>
+<ol><li>Copy the file into MT5: File &gt; Open Data Folder &gt; MQL5 &gt; Experts, compile (F7).</li><li>Attach it to a chart, paste Token and ServerURL.</li><li>Tools &gt; Options &gt; Expert Advisors: allow Algo Trading and WebRequest for this site URL.</li></ol></details></section>
+
+<section class="tab" id="t-bot"><div class="card robo">
+<div id="bv-home" class="bv on">
+<div class="hero"><div style="display:flex;justify-content:space-between;align-items:center"><img class="avatar" src="robot.jpg" alt=""><div class="hname" id="h-name">-</div><span style="width:54px"></span></div>
+<div><div class="hsub">You are trading with</div><div class="hbot">PROFIT REAPER SCALPER ROBOT</div></div></div>
+<div class="pill"><button class="pb" onclick="botRemove()"><i>&#10005;</i>REMOVE</button><button class="pb" onclick="botTog()"><i id="b-tglyph">&#9654;&#xFE0E;</i><span id="b-tlabel">START</span></button><button class="pb" onclick="bview('set',1)"><i>&#9776;</i>QUOTES</button></div>
+<div class="grid mini" style="margin-top:6px"><div class="row"><small>Symbols</small><div class="big" id="st-sym">0</div></div><div class="row"><small>Status</small><div class="big" id="st-run">IDLE</div></div><div class="row"><small>Trades</small><div class="big" id="st-open">0</div></div></div>
+<div class="btns"><button class="btn o sm" onclick="show('cal')">NEWS</button><button class="btn o sm" onclick="show('mkt')">SCAN</button><button class="btn o sm" onclick="bview('mt')">TRADES</button><button class="btn o sm" onclick="$('b-term').scrollIntoView({behavior:'smooth'})">LOGS</button></div>
+<div class="msg" id="b-msg"></div>
+<p class="muted" style="text-align:center;font-size:12px;margin:2px">POWERED BY PROFIT REAPER AI</p>
+<h2>ROBOT LIST:</h2>
+<div class="rcard" onclick="bview('set')"><img src="robot.jpg" alt=""><div style="flex:1"><b>Profit Reaper Scalper Robot</b><small id="r-user"></small></div><span class="muted" id="r-state">&#9675; STOPPED</span></div>
+<div class="rcard" onclick="show('mt5')"><span class="plus">+</span><div><b>Add a new account</b><small>Connect another MT5 account</small></div></div>
+<div class="term" id="b-term" style="margin-top:10px">...</div>
+</div>
+<div id="bv-mt" class="bv"><h2>Meta Trader</h2>
+<div class="grid mini"><div class="row"><small>Balance</small><div class="big" id="b-bal">-</div></div><div class="row"><small>Equity</small><div class="big" id="b-eq">-</div></div><div class="row"><small>Open trades</small><div class="big" id="b-open">-</div></div></div>
+<h2 style="margin-top:14px">Open trades</h2><div id="b-pos"><p class="muted">None</p></div>
+<button class="btn o" style="width:100%" onclick="closeAll()">CLOSE ALL TRADES</button>
+<button class="btn o" style="width:100%" onclick="show('mt5')">OPEN CONNECT MT5</button></div>
+<div id="bv-set" class="bv"><h2>Settings</h2>
+<label><input type="checkbox" id="b-send" onchange="botSave()">Send orders to my broker account (MT5)</label>
+<h2 style="margin-top:14px" id="b-symh">Symbols <span class="muted" id="b-count"></span></h2>
+<p class="muted" style="font-size:12px">Tap to pick which symbols the bot may trade. You can change this any time, even while it runs.</p>
+<input id="b-search" placeholder="Search symbol..." oninput="renderChips()">
+<div class="btns"><button class="btn o sm" onclick="symPreset('majors')">MAJORS</button><button class="btn o sm" onclick="symPreset('synth')">SYNTHETICS</button><button class="btn o sm" onclick="symPreset('all')">ALL</button><button class="btn o sm" onclick="symPreset('none')">NONE</button></div>
+<div id="b-chips" style="max-height:230px;overflow-y:auto;margin:6px 0"></div>
+<div class="btns"><input id="b-add" placeholder="Add a symbol exactly as in your MT5" style="flex:2"><button class="btn o sm" onclick="addSym()">ADD</button></div>
+<h2 style="margin-top:14px">Lot size</h2>
+<select id="b-lotmode" onchange="lotUI();botSave()"><option value="fixed">Lot size ON: use my own lot size</option><option value="auto">Lot size OFF: automatic (smallest lot, grows with profit)</option><option value="risk">Risk % of balance</option></select>
+<div id="lw-fixed"><label>My lot size</label><input id="b-lot" type="number" step="0.01" min="0.001" value="0.01" onchange="botSave()"></div>
+<div id="lw-auto"><label>Add one lot step for every ... $ of profit</label><input id="b-grow" type="number" min="1" value="100" onchange="botSave()">
+<p class="muted" style="font-size:12px">Starts at the smallest lot each symbol allows. For every $ amount above that your balance has grown since you pressed START, it adds one lot step (usually 0.01). If profit falls back, the lot shrinks back. It never risks more than 10% of your balance on one trade.</p></div>
+<div id="lw-risk"><label>Risk % per trade</label><input id="b-risk" type="number" step="0.1" min="0.1" value="1" onchange="botSave()"></div>
+<h2 style="margin-top:14px">Scalper</h2>
+<p class="muted" style="font-size:12px">The robot opens several quick trades at once, closes each one the moment it is in profit, and then looks for the next. Stops, lot limits and spread rules are taken from your broker automatically.</p>
+<label>Close each trade when profit reaches ($)</label><input id="b-target" type="number" step="0.1" min="0.05" value="0.5" onchange="botSave()">
+<label>Max trades open at the same time</label><input id="b-max" type="number" min="1" value="6" onchange="botSave()">
+<h2 style="margin-top:14px">SMC strategies</h2><p class="muted" style="font-size:12px">The bot only counts the confirmations you switch on.</p><div id="b-strats"></div>
+<label>Minimum confidence: <b id="b-mcv" style="color:#fff">70</b>%</label><input id="b-minconf" type="range" min="50" max="95" step="5" value="70" oninput="$('b-mcv').textContent=this.value" onchange="botSave()">
+<div style="display:none">
+<label>Candle size (the bot decides once when each candle closes)</label><select id="b-tf" onchange="botSave()"><option value="auto">Auto: scalp gold, indices and synthetics on 1m, forex on 5m</option><option value="1m">1-minute candles (fast scalping)</option><option value="5m">5-minute candles</option></select>
+<label><input type="checkbox" id="b-news" onchange="botSave()">Pause trading around high-impact news (real calendar)</label>
+<label>Stop loss in points (0 = automatic)</label><input id="b-slp" type="number" min="0" value="0" onchange="botSave()"><label>Take profit in points (0 = automatic)</label><input id="b-tpp" type="number" min="0" value="0" onchange="botSave()">
+<label>Strictness</label><select id="b-grades" onchange="botSave()"><option value="A">A only (fewer trades, safer)</option><option value="AB">A + B (more trades, riskier)</option></select>
+<label>Exit mode</label><select id="b-exit" onchange="exUI();botSave()"><option value="quick">Quick profit exit: close the moment a trade reaches my $ target</option><option value="timed">Timed exit: close after minutes</option><option value="sltp">SL / TP only</option></select>
+<div id="ex-quick">
+<label><input type="checkbox" id="b-scale" onchange="botSave()">Scale the target with lot size (bigger lot = bigger $ target)</label></div>
+<div id="ex-min"><p class="muted" style="font-size:12px;margin:2px 0" id="ex-note"></p>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px"><input id="b-pmin" type="number" step="0.5" title="profit min" onchange="botSave()"><input id="b-pmax" type="number" step="0.5" title="profit max" onchange="botSave()"><input id="b-lmin" type="number" step="0.5" title="loss min" onchange="botSave()"><input id="b-lmax" type="number" step="0.5" title="loss max" onchange="botSave()"></div>
+<p class="muted" style="font-size:11px;margin:2px 0">Left pair = profit minutes (min, max). Right pair = loss minutes (min, max).</p></div>
+<label>Seconds Between scans (after an exit it rescans within 5 seconds)</label><input id="b-sec" type="number" min="5" value="5" onchange="botSave()">
+</div>
+<div class="warn" style="margin-top:12px">WARNING: Trading is risky, losses are real. This is a fast scalper: it opens up to 3 trades per symbol in the same direction, closes each at your $ target, skips wide spreads, news and stretched prices, and never goes above Max trades. No result is guaranteed. Test on a demo account first.</div></div>
+<div class="bnav"><button id="bn-home" class="on" onclick="bview('home')">HOME</button><button id="bn-mt" onclick="bview('mt')">META TRADER</button><button id="bn-set" onclick="bview('set')">SETTINGS</button></div>
+</div></section>
+
+<section class="tab" id="t-cal"><div class="card"><h2>Forex Calendar</h2><p class="muted" id="cal-note"></p><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Time</th><th>Cur</th><th>Event</th><th>Impact</th></tr></thead><tbody id="cal"></tbody></table></div></div></section>
+
+<section class="tab" id="t-notes"><div class="card"><h2>Notifications</h2>
+<span class="sw on" id="n-sw" onclick="notifToggle()"><i></i><b style="color:#fff">Notifications <span id="n-t">ON</span></b></span>
+<span class="bell" style="margin-left:14px">ALERTS<span class="cnt" id="n-cnt">0</span></span>
+<button class="btn o sm" onclick="clearN()">CLEAR</button><div id="n-list"></div></div></section>
+
+<p class="disc">Trading carries a high risk of loss. Signals and bot are educational tools, not financial advice. No profit guaranteed.</p>
+</div>
+<script src="bg.js"></script>
+<script>
+const T=localStorage.getItem('pr_token');if(!T)location.href='/';
+const $=id=>document.getElementById(id);
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','x-auth':T},body:b?JSON.stringify(b):undefined});
+if(r.status===401){localStorage.removeItem('pr_token');location.href='/'}return r.json()}
+function logout(){localStorage.removeItem('pr_token');location.href='/'}
+const TABS=[['dash','Dashboard'],['mkt','Market'],['sig','Signals'],['ana','Live Analyst'],['mt5','Connect MT5'],['bot','Bot'],['cal','Forex Calendar'],['notes','Notifications']];
+$('nav').innerHTML=TABS.map(t=>`<button id="n-${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
+let CUR='dash';function show(t){CUR=t;if(t==='sig'||t==='ana')setTimeout(()=>liveChart(t==='sig'?'s':'a'),50);TABS.forEach(x=>{$('t-'+x[0]).classList.toggle('on',x[0]===t);$('n-'+x[0]).classList.toggle('on',x[0]===t)});
+if(t==='notes')api('/api/notifications',{read:true}).then(loadNotes);if(t==='cal')loadCal();if(t==='mkt')loadMkt();if(t==='mt5'||t==='bot'||t==='dash')loadStatus()}
+const money=(v,c)=>v==null||isNaN(v)?'-':Number(v).toFixed(2)+' '+(c||'');
+let ST={},botInit=false,calData=null;
+async function loadStatus(){ST=await api('/api/ea/status');const s=ST;
+$('d-st').textContent=s.connected?'CONNECTED':'DISCONNECTED';$('d-bal').textContent=s.connected?money(s.balance,s.currency):'-';$('d-eq').textContent=s.connected?money(s.equity,s.currency):'-';
+const rows=[['Status',s.connected?'CONNECTED':'DISCONNECTED'],['Broker',s.company||s.server||'-'],['Login',s.login||'-'],['Account',s.login?(s.demo?'Demo':'Real'):'-'],['Balance',money(s.balance)],['Equity',money(s.equity)],['Currency',s.currency||'-'],['Open trades',s.trades??'-'],['Last Heartbeat',s.lastBeat?new Date(s.lastBeat).toLocaleTimeString():'-']];
+$('c-rows').innerHTML=rows.map(r=>`<div class="row" style="display:flex;justify-content:space-between"><small>${r[0]}</small><b>${r[1]}</b></div>`).join('');
+$('c-bst').textContent=s.broker?(s.broker.status.toUpperCase()+' - '+s.broker.msg):(s.connected?'CONNECTED through your MT5 EA (see Account status below). This login form is only for the no-EA cloud connection.':(s.cloud?'':'Cloud login is not switched on yet (owner must add METAAPI_TOKEN). Connect with the MT5 EA instead (see Advanced below).'));
+const bt=s.bot||{};$('b-term').innerHTML=`<div>${s.connected?'● SERVER CONNECTED':'○ NOT CONNECTED - connect your MT5 account first'}</div><div>${bt.running?'● BOT RUNNING':'○ BOT STOPPED'}</div>`+(s.botLog||[]).map(l=>'<div>'+l.replace(/</g,'&lt;')+'</div>').join('');
+$('c-tok').textContent=s.token;$('c-tok-note').textContent=s.tokenExpires?'This token stays the same all week. It changes on '+new Date(s.tokenExpires).toDateString()+'. Last week\'s token keeps working one more week, so your EA never breaks suddenly.':'';$('c-auto').classList.toggle('on',s.autoTrading);$('c-autot').textContent=s.autoTrading?'ON':'OFF';
+if(!botInit&&s.bot){botInit=true;$('b-send').checked=s.bot.sendToMT5;$('b-max').value=s.bot.maxOpen;$('b-sec').value=s.bot.seconds;$('b-risk').value=s.bot.risk;$('b-lotmode').value=s.bot.lotMode||'auto';$('b-lot').value=s.bot.lot||0.01;$('b-grow').value=s.bot.growEvery||100;$('b-tf').value=s.bot.tf||'auto';$('b-minconf').value=s.bot.minConf||70;$('b-mcv').textContent=s.bot.minConf||70;$('b-news').checked=s.bot.newsFilter!==false;$('b-slp').value=s.bot.slPts||0;$('b-tpp').value=s.bot.tpPts||0;BST=new Set(s.bot.strats||SK.map(x=>x[0]));renderStrats();$('b-target').value=s.bot.target||0.5;$('b-scale').checked=s.bot.scaleTarget!==false;$('b-grades').value=s.bot.grades;$('b-exit').value=s.bot.exit;$('b-pmin').value=s.bot.pMin;$('b-pmax').value=s.bot.pMax;$('b-lmin').value=s.bot.lMin;$('b-lmax').value=s.bot.lMax;BSYM=new Set(s.bot.symbols);renderChips();lotUI();exUI()}
+const run=!!(s.bot&&s.bot.running);$('st-run').textContent=run?'ACTIVE':'IDLE';$('st-sym').textContent=(s.bot&&s.bot.symbols||[]).length;$('st-open').textContent=s.connected?(s.trades??0):'-';$('b-tlabel').textContent=run?'STOP':'START';$('b-tglyph').textContent=run?'\u275A\u275A':'\u25B6\uFE0E';$('r-state').textContent=run?'\u25CF RUNNING':'\u25CB STOPPED';
+$('b-bal').textContent=s.connected?money(s.balance,s.currency):'-';$('b-eq').textContent=s.connected?money(s.equity,s.currency):'-';$('b-open').textContent=s.connected?(s.trades??0):'-';
+$('b-pos').innerHTML=(s.positions||[]).map(p=>`<div class="row" style="display:flex;justify-content:space-between"><b>${p.type} ${p.symbol} ${p.volume}</b><span style="color:#fff">${Number(p.profit||0).toFixed(2)}</span></div>`).join('')||'<p class="muted">None</p>';
+if(!calData)calData=await api('/api/calendar');const soon=(calData.events||[]).filter(e=>e.impact==='High'&&e.ts-Date.now()<3600000&&e.ts-Date.now()>-1800000);
+$('d-news').innerHTML=soon.length?'WARNING: High-impact news soon: '+soon.map(e=>`${e.currency} ${e.event} (${new Date(e.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})`).join(', ')+'. Avoid trading around it.':'No high-impact news within the next hour.'}
+async function gen(){$('s-out').innerHTML='<p class="msg">Analysing...</p>';const s=await api('/api/signal',{symbol:$('s-sym').value,tf:$('s-tf').value});if(s.error){$('s-out').innerHTML='<p class="msg">'+s.error+'</p>';return}
+window.LAST=s;drawChart($('s-ch'),s,s);$('s-leg').textContent='Zones: OB / FVG / Supply / Demand. White dashed = BOS. Lines: Entry, SL, TP1, TP2.';$('s-out').innerHTML=`<div class="sig"><span class="side ${s.side}">${s.side}</span> <b style="color:#fff;font-size:18px">${s.symbol}</b> <span class="tag on">${s.confidence}% confidence</span><p class="muted" style="font-size:12px">${s.ctx}</p>
+<div class="grid" style="margin-top:10px"><div class="row"><small>Entry</small><div class="big">${s.entry}</div></div><div class="row"><small>SL</small><div class="big">${s.sl??'-'}</div></div><div class="row"><small>TP1 (1:1)</small><div class="big">${s.tp1??'-'}</div></div><div class="row"><small>TP2 (1:2)</small><div class="big">${s.tp2??'-'}</div></div></div>
+<p><b style="color:#fff">WHY:</b> ${s.why.map(w=>'<span class="tag on">'+w+'</span>').join('')}</p><p class="muted">Source: ${s.source}</p>
+<select id="s-tp" style="width:auto"><option value="tp1">Use TP1</option><option value="tp2">Use TP2</option></select> ${s.side==='WAIT'?'':'<button class="btn" onclick="toMT5()">SEND TO MT5</button>'}<div class="msg" id="s-msg"></div></div>`}
+async function toMT5(){const s=window.LAST,r=await api('/api/ea/order',{symbol:s.symbol,side:s.side,sl:s.sl,tp:$('s-tp').value==='tp1'?s.tp1:s.tp2,riskPct:+$('b-risk').value||1});$('s-msg').textContent=r.error||'Order sent to your MT5 queue.'}
+async function scan(){$('a-out').innerHTML='<p class="msg">Scanning...</p>';const s=await api('/api/signal',{symbol:$('a-sym').value,tf:$('a-tf').value,scan:true});if(s.error){$('a-out').innerHTML=s.error;return}
+drawChart($('a-ch'),s,null);$('a-out').innerHTML=`<p class="muted">Source: ${s.source}</p>`+Object.entries(s.found).map(([k,v])=>`<div class="row" style="display:flex;justify-content:space-between;gap:10px;${v?'':'opacity:.4'}"><b>${k}</b><span style="text-align:right;color:#fff">${v||'Not detected'}</span></div>`).join('')}
+const SRV={Exness:['Exness-MT5Real','Exness-MT5Real2','Exness-MT5Real3','Exness-MT5Real4','Exness-MT5Real5','Exness-MT5Trial','Exness-MT5Trial2'],XM:['XMGlobal-MT5','XMGlobal-MT5 2','XMGlobal-MT5 3','XMGlobal-MT5 5','XMGlobal-MT5 7'],FTMO:['FTMO-Demo','FTMO-Server','FTMO-Server2','FTMO-Server3'],'IC Markets':['ICMarketsSC-Demo','ICMarketsSC-MT5','ICMarketsSC-MT5-2'],Other:[]};
+$('c-broker').innerHTML=Object.keys(SRV).map(b=>`<option>${b}</option>`).join('');
+function fillSrv(){$('c-servers').innerHTML=SRV[$('c-broker').value].map(x=>`<option value="${x}">`).join('');$('c-server').value=''}
+$('c-broker').onchange=fillSrv;fillSrv();
+async function connectBroker(){const r=await api('/api/broker/connect',{broker:$('c-broker').value,server:$('c-server').value,type:$('c-type').value,login:$('c-login').value,password:$('c-pass').value});$('c-pass').value='';$('c-bst').textContent=r.error||'CONNECTING - this can take 1-3 minutes...';setTimeout(loadStatus,800)}
+async function disconnectBroker(){if(!confirm('Disconnect your MT5 account?'))return;await api('/api/broker/disconnect',{});loadStatus()}
+async function liveChart(p){const sym=$(p+'-sym').value;if(!sym)return;const r=await api('/api/signal',{symbol:sym,tf:$(p+'-tf').value,scan:true});if(r.error){const cv=$(p+'-ch');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);$(p+'-leg').textContent=r.error;return}
+const L=window.LAST&&p==='s'&&window.LAST.symbol===sym?window.LAST:null;drawChart($(p+'-ch'),r,L);$(p+'-leg').textContent=(r.source.startsWith('LIVE')?'LIVE ':'SIMULATED ')+sym+' 5m - refreshes every 10s. Zones: OB / FVG / Supply / Demand. White dashed = BOS.'}
+setInterval(()=>{if(CUR==='sig'||CUR==='ana')liveChart(CUR==='sig'?'s':'a')},10000);
+function drawChart(cv,d,sig){if(sig&&sig.sl==null)sig=null;const k=2,W=cv.width=cv.clientWidth*k,H=cv.height=cv.clientHeight*k,x=cv.getContext('2d'),C=d.candles,n=C.length,A=d.ann,R=64*k,T=12*k,B=12*k;
+let lo=Math.min(...C.map(c=>c.l)),hi=Math.max(...C.map(c=>c.h));if(sig)[sig.sl,sig.tp2].forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)});
+const pd=(hi-lo)*.04;lo-=pd;hi+=pd;const px=i=>8*k+(i+.5)*(W-R-8*k)/n,py=p=>T+(hi-p)*(H-T-B)/(hi-lo),bw=Math.max(2,(W-R)/n*.62),G='#00ff66',f=p=>p.toFixed(hi>1000?2:hi>20?3:5);
+x.font=(10*k)+'px monospace';x.lineWidth=k;x.clearRect(0,0,W,H);
+for(let j=0;j<=5;j++){const p=lo+(hi-lo)*j/5,y=py(p);x.strokeStyle='rgba(0,255,102,.12)';x.beginPath();x.moveTo(0,y);x.lineTo(W-R,y);x.stroke();x.fillStyle='rgba(0,255,102,.6)';x.fillText(f(p),W-R+4*k,y+3*k)}
+(A.zones||[]).forEach(z=>{const x0=px(z.i),y0=py(z.hi),h=Math.max(2,py(z.lo)-y0);x.fillStyle=z.type==='FVG'?'rgba(0,255,102,.10)':'rgba(0,255,102,.2)';x.fillRect(x0,y0,W-R-x0,h);x.setLineDash(z.type==='FVG'?[4*k,4*k]:[]);x.strokeStyle=G;x.strokeRect(x0,y0,W-R-x0,h);x.setLineDash([]);x.fillStyle='#fff';x.fillText(z.type,x0+3*k,y0+10*k)});
+C.forEach((c,i)=>{const X=px(i),y1=py(Math.max(c.o,c.c)),h=Math.max(1,py(Math.min(c.o,c.c))-y1);x.strokeStyle=G;x.beginPath();x.moveTo(X,py(c.h));x.lineTo(X,py(c.l));x.stroke();x.fillStyle=c.c>=c.o?G:'#000';x.fillRect(X-bw/2,y1,bw,h);x.strokeRect(X-bw/2,y1,bw,h)});
+x.fillStyle='#fff';(A.sw||[]).forEach(s=>x.fillText(s.l,px(s.i)-6*k,py(s.p)+(s.t==='H'?-5*k:13*k)));
+if(A.bos){const y=py(A.bos.p);x.setLineDash([6*k,4*k]);x.strokeStyle='#fff';x.beginPath();x.moveTo(px(A.bos.i0),y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.fillText('BOS '+(A.bos.dir==='Bullish'?'▲':'▼'),px(A.bos.i0),y-4*k)}
+if(A.sweep){x.fillStyle='#fff';x.fillText('SWEEP',px(A.sweep.i)-10*k,py(A.sweep.p)+(A.sweep.dir==='Bullish'?14*k:-6*k))}
+if(sig)[['ENTRY',sig.entry,[]],['SL',sig.sl,[3*k,3*k]],['TP1',sig.tp1,[8*k,4*k]],['TP2',sig.tp2,[8*k,4*k]]].forEach(l=>{const y=py(l[1]),w=l[0]==='ENTRY';x.setLineDash(l[2]);x.strokeStyle=w?'#fff':G;x.beginPath();x.moveTo(0,y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);x.fillStyle=w?'#fff':G;x.fillText(l[0],4*k,y-3*k)});
+const lp=C[n-1].c;x.fillStyle=G;x.fillRect(W-R,py(lp)-7*k,R,14*k);x.fillStyle='#000';x.fillText(f(lp),W-R+4*k,py(lp)+3*k)}
+async function copyTok(){try{await navigator.clipboard.writeText(ST.token)}catch(e){}alert('Token copied')}
+async function regen(){if(!confirm('Regenerate token? You must paste the new one into your EA.'))return;await api('/api/ea/register',{});loadStatus()}
+async function toggleAuto(){await api('/api/ea/settings',{autoTrading:!ST.autoTrading});loadStatus()}
+let BSYM=new Set(),SYMS=[],bt=null;
+const botCfg=()=>({sendToMT5:$('b-send').checked,symbols:[...BSYM],grades:$('b-grades').value,lotMode:$('b-lotmode').value,lot:$('b-lot').value,growEvery:$('b-grow').value,tf:$('b-tf').value,strats:[...BST],minConf:$('b-minconf').value,newsFilter:$('b-news').checked,slPts:$('b-slp').value,tpPts:$('b-tpp').value,target:$('b-target').value,scaleTarget:$('b-scale').checked,exit:$('b-exit').value,pMin:$('b-pmin').value,pMax:$('b-pmax').value,lMin:$('b-lmin').value,lMax:$('b-lmax').value,maxOpen:$('b-max').value,seconds:$('b-sec').value,risk:$('b-risk').value});
+const SK=[['ob','Order Blocks','Institutional entry zones'],['fvg','Fair Value Gaps','Imbalance / inefficiency'],['sweep','Liquidity Sweeps','Stop hunt detection'],['bos','Break of Structure','Trend shift confirmation'],['sd','Supply & Demand','Key reversal zones'],['trend','Market Structure','HH/HL and LH/LL tracking']];let BST=new Set(SK.map(x=>x[0]));
+function renderStrats(){$('b-strats').innerHTML=SK.map(x=>`<div class="rcard" data-k="${x[0]}" style="${BST.has(x[0])?'':'opacity:.45'}"><div style="flex:1"><b>${x[1]}</b><small>${x[2]}</small></div><span>${BST.has(x[0])?'ON':'OFF'}</span></div>`).join('')}
+$('b-strats').onclick=e=>{const d=e.target.closest('[data-k]');if(!d)return;const k=d.dataset.k;BST.has(k)?BST.delete(k):BST.add(k);renderStrats();botSave()};
+async function loadMkt(){$('m-list').innerHTML='<p class="muted">Analysing...</p>';const r=await api('/api/overview');if(r.error){$('m-list').innerHTML='<p class="msg">'+r.error+'</p>';return}
+$('m-best').textContent=r.strongest?r.strongest.symbol+' '+r.strongest.confidence+'%':'-';$('m-act').textContent=r.active;
+$('m-list').innerHTML=r.items.map(x=>`<div class="sig"><div style="display:flex;justify-content:space-between"><span class="muted">${x.symbol}</span><b style="color:#fff">${x.confidence}%</b></div><span class="side ${x.side}">${x.side}</span><div class="grid" style="margin-top:8px"><div class="row"><small>ENTRY</small><div>${x.entry}</div></div><div class="row"><small>SL</small><div>${x.sl??'-'}</div></div><div class="row"><small>TP</small><div>${x.tp??'-'}</div></div></div><p class="muted" style="font-size:12px">${x.ctx} | ${x.tf}${x.chase?' | stretched':''}<br>Last updated ${new Date(x.updated).toLocaleTimeString()}</p></div>`).join('')}
+async function scanChart(){const f=$('sc-file').files[0];if(!f){$('sc-out').innerHTML='<p class="msg">Choose a screenshot first.</p>';return}$('sc-out').innerHTML='<p class="muted">Scanning...</p>';
+const img=await new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=URL.createObjectURL(f)});
+const r=await api('/api/scan',{image:img,symbol:$('sc-sym').value});if(r.error){$('sc-out').innerHTML='<p class="msg">'+r.error+'</p>';return}
+$('sc-out').innerHTML=`<div class="sig"><span class="side ${r.bias}">${r.bias}</span> <span class="tag on">${r.confidence}%</span><div class="grid" style="margin-top:8px"><div class="row"><small>ENTRY</small><div>${r.entry??'-'}</div></div><div class="row"><small>SL</small><div>${r.sl??'-'}</div></div><div class="row"><small>TP</small><div>${r.tp??'-'}</div></div></div><p>${(r.reasons||[]).map(w=>'<span class="tag on">'+w+'</span>').join('')}</p><p class="muted">${r.warning||''} Scans left today: ${r.left}</p></div>`}
+function lotUI(){const m=$('b-lotmode').value;$('lw-fixed').style.display=m==='fixed'?'block':'none';$('lw-auto').style.display=m==='auto'?'block':'none';$('lw-risk').style.display=m==='risk'?'block':'none'}
+function exUI(){const m=$('b-exit').value;$('ex-quick').style.display=m==='quick'?'block':'none';$('ex-min').style.display=m==='sltp'?'none':'block';$('ex-note').textContent=m==='quick'?'Winners close instantly at your $ target. Losing trades are closed after the loss minutes below (right pair).':'Timed exit: winners and losers are closed after these minutes.'}
+function bview(n,sym){['home','mt','set'].forEach(x=>{$('bv-'+x).classList.toggle('on',x===n);$('bn-'+x).classList.toggle('on',x===n)});if(sym)setTimeout(()=>$('b-symh').scrollIntoView({behavior:'smooth'}),50)}
+function botTog(){botSet(!(ST.bot&&ST.bot.running))}
+async function botRemove(){if(!confirm('Remove: stop the bot and disconnect your MT5 account?'))return;await api('/api/ea/settings',{bot:{running:false}});await api('/api/broker/disconnect',{});$('b-msg').textContent='Bot stopped and account disconnected.';loadStatus()}
+function renderChips(){if(!SYMS.length)return;const q=($('b-search').value||'').toLowerCase();$('b-count').textContent='('+BSYM.size+' selected)';
+$('b-chips').innerHTML=SYMS.filter(x=>x.toLowerCase().includes(q)).map(x=>`<span class="chip ${BSYM.has(x)?'on':''}" data-s="${x}">${x}</span>`).join('')}
+$('b-chips').onclick=e=>{const x=e.target.dataset&&e.target.dataset.s;if(!x)return;BSYM.has(x)?BSYM.delete(x):BSYM.add(x);renderChips();botSave()};
+function fillSyms(){document.querySelectorAll('.symsel').forEach(s=>{const v=s.value;s.innerHTML=SYMS.map(x=>`<option>${x}</option>`).join('');if(SYMS.includes(v))s.value=v})}
+async function addSym(){const n=$('b-add').value.trim();if(!n)return;const r=await api('/api/symbols/add',{name:n});if(r.error){$('b-msg').textContent=r.error;return}SYMS=r.symbols;BSYM.add(n);$('b-add').value='';fillSyms();renderChips();botSave();$('b-msg').textContent=n+' added and selected.'}
+function symPreset(p){const M=['EURUSD','GBPUSD','USDJPY','XAUUSD','BTCUSD'];BSYM=new Set(p==='majors'?M:p==='all'?SYMS:p==='none'?[]:SYMS.filter(x=>/Volatility|Boom|Crash|Step|Range|Gain|Pain|FX/.test(x)));renderChips();botSave()}
+function botSave(){clearTimeout(bt);bt=setTimeout(()=>api('/api/ea/settings',{bot:botCfg()}),400)}
+async function botSet(run){const r=await api('/api/ea/settings',{bot:{...botCfg(),running:run}});$('b-msg').textContent=r.error||(run?'Bot started.':'Bot stopped. Open trades stay open until they hit SL/TP.');loadStatus()}
+async function closeAll(){if(!confirm('Close ALL open trades on your MT5 account?'))return;const r=await api('/api/bot/closeall',{});$('b-msg').textContent=r.error||('Closed '+r.closed+' trade(s).');loadStatus()}
+async function loadCal(){const c=calData=await api('/api/calendar');$('cal-note').textContent=c.error||c.source;
+const fd=t=>new Date(t).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}),ft=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+$('cal').innerHTML=(c.events||[]).map(e=>`<tr><td>${fd(e.ts)}</td><td>${ft(e.ts)}</td><td>${e.currency}</td><td>${e.event}<br><small class="muted">${e.forecast?'Forecast '+e.forecast:''} ${e.previous?'Prev '+e.previous:''}</small></td><td><span class="imp ${e.impact}">${e.impact}</span></td></tr>`).join('')}
+async function loadNotes(){const n=await api('/api/notifications');$('bell').textContent=$('n-cnt').textContent=n.unread;$('n-sw').classList.toggle('on',n.enabled);$('n-t').textContent=n.enabled?'ON':'OFF';
+$('n-list').innerHTML=n.list.map(x=>`<div class="row"><small>${new Date(x.time).toLocaleString()}</small><br>${x.text}</div>`).join('')||'<p class="muted">No notifications.</p>'}
+async function notifToggle(){const on=!$('n-sw').classList.contains('on');await api('/api/notifications',{enabled:on});loadNotes()}
+async function clearN(){await api('/api/notifications',{clear:true});loadNotes()}
+(async()=>{const {symbols}=await api('/api/symbols');SYMS=symbols;renderChips();fillSyms();
+show('dash');loadNotes();setInterval(()=>{loadStatus();loadNotes()},6000)})();
+api('/api/me').then(m=>{$('h-name').textContent=m.name||'Trader';$('r-user').textContent=m.name||''});lotUI();exUI();
+</script></body></html>
